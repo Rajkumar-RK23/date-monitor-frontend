@@ -1,25 +1,31 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterOutlet, Router } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router';
 import { AuthService } from '../../services';
 import { User } from '../../models';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterOutlet],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
 export class LayoutComponent implements OnInit {
   currentUser = signal<User | null>(null);
-  menuOpen = signal(false);
-  userMenuOpen = signal(false);
-  dashboardOpen = signal(false);
+  sidebarOpen = signal(false);
+
+  readonly navItems = [
+    { label: 'Dashboard', route: '/dashboard/home', icon: '✨' },
+    { label: 'Period Tracker', route: '/dashboard/periods', icon: '🩸' },
+    { label: 'Ovulation & Cycle', route: '/dashboard/ovulation', icon: '🌸' },
+    { label: 'Reports', route: '/dashboard/reports', icon: '📊' },
+    { label: 'Settings', route: '/dashboard/settings', icon: '⚙️' },
+  ];
 
   constructor(
-    private authService: AuthService,
-    private router: Router,
+    private readonly authService: AuthService,
+    private readonly router: Router,
   ) {}
 
   ngOnInit(): void {
@@ -28,28 +34,21 @@ export class LayoutComponent implements OnInit {
     });
   }
 
-  toggleMenu(): void {
-    this.menuOpen.set(!this.menuOpen());
+  toggleSidebar(): void {
+    this.sidebarOpen.set(!this.sidebarOpen());
   }
 
-  toggleUserMenu(): void {
-    this.userMenuOpen.set(!this.userMenuOpen());
+  closeSidebar(): void {
+    this.sidebarOpen.set(false);
   }
 
-  toggleDashboard(): void {
-    this.dashboardOpen.set(!this.dashboardOpen());
-  }
-
-  closeMenu(): void {
-    this.menuOpen.set(false);
+  goToLogPeriod(): void {
+    this.closeSidebar();
+    this.router.navigate(['/dashboard/periods']);
   }
 
   logout(): void {
+    this.closeSidebar();
     this.authService.logout();
-  }
-
-  navigateTo(route: string): void {
-    this.router.navigate([`/dashboard/${route}`]);
-    this.closeMenu();
   }
 }

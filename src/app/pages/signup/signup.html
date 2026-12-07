@@ -1,172 +1,173 @@
-<div class="signup-container">
-  <div class="signup-wrapper">
-    <!-- Logo/Header -->
-    <div class="signup-header">
-      <div class="logo">
-        <div class="logo-icon">🩸</div>
-        <h1>Period Monitor</h1>
-      </div>
-      <p class="tagline">Create your account to get started</p>
-    </div>
+<app-cycle-loader
+  [active]="loading()"
+  label="Creating your wellness space..."
+></app-cycle-loader>
 
-    <!-- Form -->
-    <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="signup-form">
-      <!-- Error Message -->
+<div class="auth-page">
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="auth-shell dm-page-enter">
+    <div class="auth-card dm-card">
+      <div class="auth-brand">
+        <div class="brand-badge">🌸</div>
+        <h1>Create Your Space</h1>
+        <p>Start tracking your cycle with clarity and care</p>
+      </div>
+
       @if (errorMessage()) {
-        <div class="alert alert-danger">
-          <span>{{ errorMessage() }}</span>
-        </div>
+        <div class="dm-alert dm-alert-error">{{ errorMessage() }}</div>
       }
 
-      <!-- Email Field -->
-      <div class="form-group">
-        <label for="email" class="form-label">Email Address</label>
-        <input
-          type="email"
-          id="email"
-          class="form-control"
-          [class.is-invalid]="submitted() && f['email'].invalid"
-          formControlName="email"
-          placeholder="your@email.com"
-        />
-        @if (submitted() && f['email'].invalid) {
-          <small class="error-text">
-            @if (f['email'].errors?.['required']) {
-              Email is required
-            } @else if (f['email'].errors?.['email']) {
-              Email is invalid
-            }
-          </small>
-        }
-      </div>
-
-      <!-- Password Field -->
-      <div class="form-group">
-        <label for="password" class="form-label">Password</label>
-        <div class="password-wrapper">
+      <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" class="auth-form">
+        <div class="dm-field">
+          <label class="dm-label" for="name">Your Name *</label>
           <input
-            [type]="showPassword() ? 'text' : 'password'"
-            id="password"
-            class="form-control"
-            [class.is-invalid]="submitted() && f['password'].invalid"
-            formControlName="password"
-            placeholder="At least 6 characters"
+            id="name"
+            type="text"
+            class="dm-input"
+            formControlName="name"
+            placeholder="e.g. Ananya"
+            [class.is-invalid]="submitted() && f['name'].invalid"
           />
-          <button
-            type="button"
-            class="toggle-password"
-            (click)="togglePasswordVisibility()"
-            tabindex="-1"
-          >
-            @if (showPassword()) {
-              👁️
-            } @else {
-              🙈
-            }
-          </button>
+          @if (submitted() && f['name'].invalid) {
+            <span class="dm-error-text">Please enter your name (at least 2 characters).</span>
+          }
         </div>
-        @if (submitted() && f['password'].invalid) {
-          <small class="error-text">
-            @if (f['password'].errors?.['required']) {
-              Password is required
-            } @else if (f['password'].errors?.['minlength']) {
-              Password must be at least 6 characters
-            }
-          </small>
-        }
-      </div>
 
-      <!-- Confirm Password Field -->
-      <div class="form-group">
-        <label for="confirmPassword" class="form-label">Confirm Password</label>
-        <div class="password-wrapper">
+        <div class="dm-field">
+          <label class="dm-label" for="email">Email Address *</label>
           <input
-            [type]="showConfirmPassword() ? 'text' : 'password'"
-            id="confirmPassword"
-            class="form-control"
-            [class.is-invalid]="submitted() && (f['confirmPassword'].invalid || signupForm.errors?.['passwordMismatch'])"
-            formControlName="confirmPassword"
-            placeholder="Confirm your password"
+            id="email"
+            type="email"
+            class="dm-input"
+            formControlName="email"
+            placeholder="you@example.com"
+            [class.is-invalid]="submitted() && f['email'].invalid"
           />
-          <button
-            type="button"
-            class="toggle-password"
-            (click)="toggleConfirmPasswordVisibility()"
-            tabindex="-1"
-          >
-            @if (showConfirmPassword()) {
-              👁️
-            } @else {
-              🙈
-            }
-          </button>
+          @if (submitted() && f['email'].invalid) {
+            <span class="dm-error-text">Please enter a valid email address.</span>
+          }
         </div>
-        @if (submitted() && (f['confirmPassword'].invalid || signupForm.errors?.['passwordMismatch'])) {
-          <small class="error-text">
-            @if (f['confirmPassword'].errors?.['required']) {
-              Please confirm your password
-            } @else if (signupForm.errors?.['passwordMismatch']) {
-              Passwords do not match
+
+        <div class="dm-field">
+          <label class="dm-label" for="startDate">Last Period Start Date (Optional)</label>
+          <input id="startDate" type="date" class="dm-input" formControlName="startDate" />
+        </div>
+
+        <div class="dm-field">
+          <label class="dm-label" for="password">Password *</label>
+          <div class="password-wrap">
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              class="dm-input"
+              formControlName="password"
+              (input)="updateStrength()"
+              placeholder="Minimum 6 characters"
+              [class.is-invalid]="submitted() && f['password'].invalid"
+            />
+            <button
+              type="button"
+              class="eye-btn"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            >
+              {{ showPassword() ? '🙈' : '👁️' }}
+            </button>
+          </div>
+          @if (passwordValue.length > 0 || submitted()) {
+            <div class="strength-wrap">
+              <div class="strength-bar">
+                <div
+                  class="strength-fill"
+                  [style.width.%]="passwordStrength()"
+                  [class.weak]="passwordStrength() <= 40"
+                  [class.medium]="passwordStrength() > 40 && passwordStrength() <= 70"
+                  [class.strong]="passwordStrength() > 70"
+                ></div>
+              </div>
+              <span class="strength-text">
+                {{ passwordStrength() <= 40 ? 'Weak' : passwordStrength() <= 70 ? 'Medium' : 'Strong' }}
+              </span>
+            </div>
+            <ul class="pw-checklist">
+              <li [class.met]="hasMinLength">8+ characters</li>
+              <li [class.met]="hasUpper">Uppercase letter</li>
+              <li [class.met]="hasLower">Lowercase letter</li>
+              <li [class.met]="hasNumber">Number</li>
+              <li [class.met]="hasSpecial">Special character</li>
+            </ul>
+          }
+          @if (submitted() && f['password'].invalid) {
+            <span class="dm-error-text">
+              Password must be at least 8 characters and include uppercase, lowercase, number, and symbol.
+            </span>
+          }
+        </div>
+
+        <div class="dm-field">
+          <label class="dm-label" for="confirmPassword">Confirm Password *</label>
+          <div class="password-wrap">
+            <input
+              id="confirmPassword"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              class="dm-input"
+              formControlName="confirmPassword"
+              placeholder="Re-enter your password"
+              [class.is-invalid]="
+                submitted() && (f['confirmPassword'].invalid || signupForm.hasError('passwordMismatch'))
+              "
+            />
+            <button
+              type="button"
+              class="eye-btn"
+              (click)="toggleConfirmPasswordVisibility()"
+              [attr.aria-label]="showConfirmPassword() ? 'Hide password' : 'Show password'"
+            >
+              {{ showConfirmPassword() ? '🙈' : '👁️' }}
+            </button>
+          </div>
+          @if (submitted() && signupForm.hasError('passwordMismatch')) {
+            <span class="dm-error-text">Passwords do not match.</span>
+          }
+        </div>
+
+        <div class="partner-box">
+          <div class="dm-field">
+            <label class="dm-label" for="husbandEmail">Partner / Husband Email (Optional)</label>
+            <input
+              id="husbandEmail"
+              type="email"
+              class="dm-input"
+              formControlName="husbandEmail"
+              placeholder="partner@example.com"
+              [class.is-invalid]="submitted() && f['husbandEmail'].invalid"
+            />
+            @if (submitted() && f['husbandEmail'].invalid) {
+              <span class="dm-error-text">Please enter a valid email address.</span>
             }
-          </small>
-        }
+          </div>
+
+          <label class="consent-row">
+            <input type="checkbox" formControlName="partnerNotificationsEnabled" />
+            <span>Send gentle 4-day advance reminders to my partner</span>
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          class="dm-btn dm-btn-primary submit-btn"
+          [disabled]="loading() || signupForm.invalid"
+        >
+          {{ loading() ? 'Creating account...' : 'Create Account' }}
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <span>Already have an account?</span>
+        <a routerLink="/login">Sign in</a>
       </div>
-
-      <!-- Husband Email Field -->
-      <div class="form-group">
-        <label for="husbandEmail" class="form-label">Husband's Email (for notifications)</label>
-        <input
-          type="email"
-          id="husbandEmail"
-          class="form-control"
-          [class.is-invalid]="submitted() && f['husbandEmail'].invalid"
-          formControlName="husbandEmail"
-          placeholder="husband@email.com"
-        />
-        @if (submitted() && f['husbandEmail'].invalid) {
-          <small class="error-text">
-            @if (f['husbandEmail'].errors?.['required']) {
-              Husband's email is required
-            } @else if (f['husbandEmail'].errors?.['email']) {
-              Email is invalid
-            }
-          </small>
-        }
-      </div>
-
-      <!-- Start Date Field -->
-      <div class="form-group">
-        <label for="startDate" class="form-label">Most Recent Period Start Date</label>
-        <input
-          type="date"
-          id="startDate"
-          class="form-control"
-          [class.is-invalid]="submitted() && f['startDate'].invalid"
-          formControlName="startDate"
-        />
-        @if (submitted() && f['startDate'].invalid) {
-          <small class="error-text">Please provide your most recent period start date</small>
-        }
-      </div>
-
-      <!-- Submit Button -->
-      <button
-        type="submit"
-        class="btn btn-primary btn-block"
-        [disabled]="loading()"
-      >
-        @if (loading()) {
-          <span class="spinner"></span>
-          Creating Account...
-        } @else {
-          Create Account
-        }
-      </button>
-    </form>
-
-    <!-- Login Link -->
-    <div class="auth-footer">
-      <p>Already have an account? <a routerLink="/login">Login here</a></p>
     </div>
   </div>
 </div>

@@ -202,6 +202,14 @@ export class AuthService {
     return this.apiService.changePassword(data);
   }
 
+  forgotPassword(email: string): Observable<any> {
+    return this.apiService.forgotPassword({ email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<any> {
+    return this.apiService.resetPassword({ token, newPassword });
+  }
+
   updateProfile(data: Partial<User>): Observable<any> {
     return this.apiService.updateProfile(data).pipe(
       tap((response:any) => {

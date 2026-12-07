@@ -1,0 +1,170 @@
+<div class="ovulation-page dm-page-enter">
+  <div class="page-head">
+    <div>
+      <h1>Ovulation &amp; Cycle Tracking</h1>
+      <p>Understand your cycle phases, fertile window estimates, and upcoming dates</p>
+    </div>
+  </div>
+
+  @if (insights()?.totalTracked) {
+    <!-- Phase Overview & Circular Ring -->
+    <div class="top-grid dm-stagger-1">
+      <section class="dm-card ring-card">
+        <div class="ring-visual">
+          <svg viewBox="0 0 160 160" class="cycle-ring">
+            <circle cx="80" cy="80" r="64" class="ring-track"></circle>
+            <circle
+              cx="80"
+              cy="80"
+              r="64"
+              class="ring-fill"
+              [style.strokeDasharray]="402"
+              [style.strokeDashoffset]="402 - (402 * cycleProgressPercent()) / 100"
+            ></circle>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-label">Cycle Day</span>
+            <strong>{{ insights()?.currentCycleDay }}</strong>
+            <span class="ring-sub">of ~{{ insights()?.averageCycleLength }}d</span>
+          </div>
+        </div>
+
+        <div class="ring-details">
+          <span class="pill-tag">Current Phase</span>
+          <h2 class="phase-title">{{ insights()?.currentPhase | titlecase }} Phase</h2>
+          <p class="cycle-note">
+            @if (insights()?.isEstimatedDefault) {
+              Calculated using a 28-day baseline. Log at least 2 cycles for personalized averages.
+            } @else {
+              Calculated from your {{ insights()?.averageCycleLength }}-day historical cycle average
+              ({{ insights()?.regularityLabel }}).
+            }
+          </p>
+        </div>
+      </section>
+
+      <section class="dm-card estimates-card">
+        <span class="pill-tag">Estimated Dates</span>
+        <div class="estimate-grid">
+          <div class="estimate-item ovulation-highlight">
+            <span>Estimated Ovulation Day</span>
+            <strong>{{ formatDate(insights()?.estimatedOvulationDate) }}</strong>
+          </div>
+          <div class="estimate-item">
+            <span>Estimated Fertile Window</span>
+            <strong>
+              {{ formatDate(insights()?.fertileWindowStart) }} –
+              {{ formatDate(insights()?.fertileWindowEnd) }}
+            </strong>
+          </div>
+          <div class="estimate-item">
+            <span>Next Expected Period</span>
+            <strong>{{ formatDate(insights()?.nextExpectedPeriod) }}</strong>
+          </div>
+          <div class="estimate-item">
+            <span>Cycle Regularity</span>
+            <strong>{{ insights()?.regularityLabel }}</strong>
+          </div>
+        </div>
+
+        <div class="dm-alert dm-alert-info disclaimer">
+          Ovulation and fertile window dates are estimates based on your logged cycle history. They
+          are not medically certain and should not be used as contraception guidance.
+        </div>
+      </section>
+    </div>
+
+    <!-- Horizontal 4-Phase Visualization -->
+    <section class="dm-card dm-stagger-2">
+      <div class="section-head">
+        <h2>Cycle Phase Breakdown</h2>
+        <span class="cycle-length-chip">~{{ insights()?.averageCycleLength }} day cycle</span>
+      </div>
+
+      <div class="phase-bar" role="img" aria-label="Menstrual cycle phase timeline">
+        @for (seg of phaseSegments(); track seg.key) {
+          <div
+            class="phase-segment"
+            [ngClass]="'seg-' + seg.key"
+            [style.width.%]="seg.widthPercent"
+          >
+            <span>{{ seg.label }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="phase-cards">
+        @for (seg of phaseSegments(); track seg.key) {
+          <div
+            class="phase-mini"
+            [class.active]="insights()?.currentPhase === seg.key"
+            [ngClass]="'mini-' + seg.key"
+          >
+            <div class="mini-top">
+              <strong>{{ seg.label }}</strong>
+              <span>{{ seg.daysLabel }}</span>
+            </div>
+            <p>{{ seg.description }}</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Compact Monthly Calendar + Quick Guide -->
+    <div class="calendar-row dm-stagger-3">
+      <section class="dm-card calendar-card">
+        <div class="section-head">
+          <h2>Monthly Cycle Calendar</h2>
+        </div>
+        <div class="calendar-box">
+          <app-cycle-calendar
+            [periods]="periods()"
+            [insights]="insights()"
+            [showLegend]="true"
+          ></app-cycle-calendar>
+        </div>
+      </section>
+
+      <section class="dm-card guide-card">
+        <h2>Understanding Your Cycle</h2>
+        <div class="guide-list">
+          <div class="guide-item">
+            <span class="guide-dot menstrual"></span>
+            <div>
+              <strong>Menstrual Phase</strong>
+              <p>Days of active flow. Logging your start date keeps predictions accurate.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-dot follicular"></span>
+            <div>
+              <strong>Follicular Phase</strong>
+              <p>Between period end and ovulation as your body prepares an egg.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-dot ovulation"></span>
+            <div>
+              <strong>Fertile Window &amp; Ovulation</strong>
+              <p>Estimated 6-day window around mid-cycle when conception is most likely.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-dot luteal"></span>
+            <div>
+              <strong>Luteal Phase</strong>
+              <p>Post-ovulation phase leading up to your next expected period.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  } @else {
+    <div class="dm-card empty-state">
+      <div class="empty-icon">🌸</div>
+      <h2>Not enough cycle data yet</h2>
+      <p>Record your first period in the Period Tracker to view cycle phases and ovulation estimates.</p>
+      <a routerLink="/dashboard/periods" class="dm-btn dm-btn-primary">Log First Period</a>
+    </div>
+  }
+</div>

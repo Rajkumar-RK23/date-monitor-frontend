@@ -1,0 +1,353 @@
+.ovulation-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.page-head {
+  h1 {
+    font-size: 1.55rem;
+    font-weight: 700;
+  }
+
+  p {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin-top: 2px;
+  }
+}
+
+.top-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 20px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ring-card {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  background: linear-gradient(135deg, #ffffff 0%, #f7f1fb 100%);
+
+  @media (max-width: 520px) {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.ring-visual {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  flex-shrink: 0;
+}
+
+.cycle-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--bg-soft-lavender);
+  stroke-width: 12;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: url(#ringGrad);
+  stroke: var(--accent-rose);
+  stroke-width: 12;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  .ring-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--text-subtle);
+    font-weight: 700;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--text-plum);
+  }
+
+  .ring-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+}
+
+.pill-tag {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-rose-deep);
+}
+
+.phase-title {
+  font-size: 1.35rem;
+  margin: 4px 0 8px;
+}
+
+.cycle-note {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.estimates-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.estimate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.estimate-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-mist);
+
+  span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-subtle);
+    margin-bottom: 3px;
+  }
+
+  strong {
+    font-size: 0.94rem;
+    color: var(--text-plum);
+  }
+
+  &.ovulation-highlight {
+    background: var(--phase-ovulation-bg);
+    border: 1px solid rgba(232, 138, 104, 0.35);
+  }
+}
+
+.disclaimer {
+  font-size: 0.82rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+
+  h2 {
+    font-size: 1.12rem;
+  }
+}
+
+.cycle-length-chip {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-soft-lavender);
+  color: var(--accent-plum);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.phase-bar {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  border-radius: 14px;
+  overflow: hidden;
+  gap: 3px;
+  margin-bottom: 16px;
+}
+
+.phase-segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 0 6px;
+
+  &.seg-menstrual {
+    background: var(--phase-menstrual);
+  }
+  &.seg-follicular {
+    background: var(--phase-follicular);
+  }
+  &.seg-ovulation {
+    background: var(--phase-ovulation);
+  }
+  &.seg-luteal {
+    background: var(--phase-luteal);
+  }
+}
+
+.phase-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+
+  @media (max-width: 880px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.phase-mini {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #faf7fb;
+  border: 1.5px solid transparent;
+
+  &.active {
+    border-color: var(--accent-rose);
+    background: #fff9fb;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .mini-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+
+    strong {
+      font-size: 0.88rem;
+    }
+
+    span {
+      font-size: 0.74rem;
+      color: var(--text-subtle);
+      font-weight: 600;
+    }
+  }
+
+  p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+}
+
+.calendar-row {
+  display: grid;
+  grid-template-columns: minmax(300px, 460px) 1fr;
+  gap: 20px;
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.calendar-box {
+  max-width: 410px;
+  margin: 0 auto;
+}
+
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h2 {
+    font-size: 1.12rem;
+  }
+}
+
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-mist);
+
+  strong {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--text-plum);
+    margin-bottom: 2px;
+  }
+
+  p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+}
+
+.guide-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 4px;
+
+  &.menstrual {
+    background: var(--phase-menstrual);
+  }
+  &.follicular {
+    background: var(--phase-follicular);
+  }
+  &.ovulation {
+    background: var(--phase-ovulation);
+  }
+  &.luteal {
+    background: var(--phase-luteal);
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 46px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  .empty-icon {
+    font-size: 2.5rem;
+  }
+
+  p {
+    color: var(--text-muted);
+    max-width: 420px;
+    margin-bottom: 8px;
+  }
+}

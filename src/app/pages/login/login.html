@@ -1,114 +1,141 @@
-<div class="login-container">
-  <div class="login-wrapper">
-    <!-- Logo/Header -->
-    <div class="login-header">
-      <div class="logo">
-        <div class="logo-icon">🩸</div>
-        <h1>Period Monitor</h1>
-      </div>
-      <p class="tagline">Track your cycle with confidence</p>
-    </div>
+<app-cycle-loader
+  [active]="loading()"
+  [label]="mode() === 'login' ? 'Signing you in...' : 'Updating your account...'"
+></app-cycle-loader>
 
-    <!-- Form -->
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
-      <!-- Error Message -->
+<div class="auth-page">
+  <div class="ambient-orb orb-1"></div>
+  <div class="ambient-orb orb-2"></div>
+
+  <div class="auth-shell dm-page-enter">
+    <div class="auth-card dm-card">
+      <div class="auth-brand">
+        <div class="brand-badge">🌸</div>
+        <h1>Date Monitor</h1>
+        <p>Calm, thoughtful cycle &amp; wellness tracking</p>
+      </div>
+
       @if (errorMessage()) {
-        <div class="alert alert-danger">
-          <span>{{ errorMessage() }}</span>
-        </div>
+        <div class="dm-alert dm-alert-error">{{ errorMessage() }}</div>
+      }
+      @if (successMessage()) {
+        <div class="dm-alert dm-alert-success">{{ successMessage() }}</div>
       }
 
-      <!-- Email Field -->
-      <div class="form-group">
-        <label for="email" class="form-label">Email Address</label>
-        <input
-          type="email"
-          id="email"
-          class="form-control"
-          [class.is-invalid]="submitted() && f['email'].invalid"
-          formControlName="email"
-          placeholder="your@email.com"
-        />
-        @if (submitted() && f['email'].invalid) {
-          <small class="error-text">
-            @if (f['email'].errors?.['required']) {
-              Email is required
-            } @else if (f['email'].errors?.['email']) {
-              Email is invalid
+      @if (mode() === 'login') {
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="auth-form">
+          <div class="dm-field">
+            <label class="dm-label" for="email">Email Address</label>
+            <input
+              id="email"
+              type="email"
+              class="dm-input"
+              formControlName="email"
+              placeholder="you@example.com"
+              [class.is-invalid]="submitted() && f['email'].invalid"
+            />
+            @if (submitted() && f['email'].invalid) {
+              <span class="dm-error-text">Please enter a valid email address.</span>
             }
-          </small>
-        }
-      </div>
+          </div>
 
-      <!-- Password Field -->
-      <div class="form-group">
-        <label for="password" class="form-label">Password</label>
-        <div class="password-wrapper">
-          <input
-            [type]="showPassword() ? 'text' : 'password'"
-            id="password"
-            class="form-control"
-            [class.is-invalid]="submitted() && f['password'].invalid"
-            formControlName="password"
-            placeholder="Enter your password"
-          />
-          <button
-            type="button"
-            class="toggle-password"
-            (click)="togglePasswordVisibility()"
-            tabindex="-1"
-          >
-            @if (showPassword()) {
-              👁️
-            } @else {
-              🙈
+          <div class="dm-field">
+            <div class="label-row">
+              <label class="dm-label" for="password">Password</label>
+              <button type="button" class="link-btn" (click)="switchMode('forgot')">
+                Forgot password?
+              </button>
+            </div>
+            <div class="password-wrap">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                class="dm-input"
+                formControlName="password"
+                placeholder="Enter your password"
+                [class.is-invalid]="submitted() && f['password'].invalid"
+              />
+              <button
+                type="button"
+                class="eye-btn"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              >
+                {{ showPassword() ? '🙈' : '👁️' }}
+              </button>
+            </div>
+            @if (submitted() && f['password'].invalid) {
+              <span class="dm-error-text">Password must be at least 6 characters.</span>
             }
+          </div>
+
+          <button type="submit" class="dm-btn dm-btn-primary submit-btn" [disabled]="loading()">
+            {{ loading() ? 'Signing in...' : 'Sign In' }}
           </button>
-        </div>
-        @if (submitted() && f['password'].invalid) {
-          <small class="error-text">
-            @if (f['password'].errors?.['required']) {
-              Password is required
-            } @else if (f['password'].errors?.['minlength']) {
-              Password must be at least 6 characters
-            }
-          </small>
-        }
-      </div>
+        </form>
+      } @else if (mode() === 'forgot') {
+        <form [formGroup]="forgotForm" (ngSubmit)="onForgotSubmit()" class="auth-form">
+          <p class="helper-copy">
+            Enter your account email and we'll send you a password reset link and token.
+          </p>
+          <div class="dm-field">
+            <label class="dm-label" for="forgotEmail">Email Address</label>
+            <input
+              id="forgotEmail"
+              type="email"
+              class="dm-input"
+              formControlName="email"
+              placeholder="you@example.com"
+            />
+          </div>
+          <button type="submit" class="dm-btn dm-btn-primary submit-btn" [disabled]="loading()">
+            {{ loading() ? 'Sending...' : 'Send Reset Instructions' }}
+          </button>
+          <div class="mode-links">
+            <button type="button" class="link-btn" (click)="switchMode('reset')">
+              Have a reset token?
+            </button>
+            <button type="button" class="link-btn" (click)="switchMode('login')">
+              Back to Sign In
+            </button>
+          </div>
+        </form>
+      } @else {
+        <form [formGroup]="resetForm" (ngSubmit)="onResetSubmit()" class="auth-form">
+          <div class="dm-field">
+            <label class="dm-label" for="resetToken">Reset Token</label>
+            <input
+              id="resetToken"
+              type="text"
+              class="dm-input"
+              formControlName="token"
+              placeholder="Paste your reset token"
+            />
+          </div>
+          <div class="dm-field">
+            <label class="dm-label" for="newPassword">New Password</label>
+            <input
+              id="newPassword"
+              type="password"
+              class="dm-input"
+              formControlName="newPassword"
+              placeholder="Minimum 6 characters"
+            />
+          </div>
+          <button type="submit" class="dm-btn dm-btn-primary submit-btn" [disabled]="loading()">
+            {{ loading() ? 'Updating...' : 'Reset Password' }}
+          </button>
+          <div class="mode-links">
+            <button type="button" class="link-btn" (click)="switchMode('login')">
+              Back to Sign In
+            </button>
+          </div>
+        </form>
+      }
 
-      <!-- Submit Button -->
-      <button
-        type="submit"
-        class="btn btn-primary btn-block"
-        [disabled]="loading()"
-      >
-        @if (loading()) {
-          <span class="spinner"></span>
-          Logging in...
-        } @else {
-          Login
-        }
-      </button>
-    </form>
-
-    <!-- Sign Up Link -->
-    <div class="auth-footer">
-      <p>Don't have an account? <a routerLink="/signup">Sign up here</a></p>
-    </div>
-
-    <!-- Features -->
-    <div class="features">
-      <div class="feature-item">
-        <span class="feature-icon">📊</span>
-        <span class="feature-text">Track Cycles</span>
-      </div>
-      <div class="feature-item">
-        <span class="feature-icon">📧</span>
-        <span class="feature-text">Get Reminders</span>
-      </div>
-      <div class="feature-item">
-        <span class="feature-icon">📱</span>
-        <span class="feature-text">Responsive Design</span>
+      <div class="auth-footer">
+        <span>New to Date Monitor?</span>
+        <a routerLink="/signup">Create an account</a>
       </div>
     </div>
   </div>

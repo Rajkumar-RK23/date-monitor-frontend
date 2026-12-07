@@ -1,59 +1,83 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-  FormsModule,
-  ReactiveFormsModule,
   FormBuilder,
   FormGroup,
+  ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { AuthService } from '../../services';
+import { NotificationLog } from '../../models';
+import { ApiService, AuthService } from '../../services';
+
+const STRONG_PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './settings.html',
   styleUrl: './settings.scss',
 })
-export class SettingsComponent {
-  changeForm: FormGroup;
+export class SettingsComponent implements OnInit {
   profileForm: FormGroup;
-  loading = signal(false);
-  submitted = signal(false);
-  errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
+  changeForm: FormGroup;
+
+  profileLoading = signal(false);
+  profileSuccess = signal<string | null>(null);
+  profileError = signal<string | null>(null);
+
+  passwordLoading = signal(false);
+  passwordSubmitted = signal(false);
+  passwordError = signal<string | null>(null);
+  passwordSuccess = signal<string | null>(null);
   showCurrent = signal(false);
   showNew = signal(false);
   showConfirm = signal(false);
   passwordStrength = signal(0);
 
+  notificationHistory = signal<NotificationLog[]>([]);
+
   constructor(
-    private fb: FormBuilder,
-    private authService: AuthService,
+    private readonly fb: FormBuilder,
+    private readonly authService: AuthService,
+    private readonly apiService: ApiService,
   ) {
+    this.profileForm = this.fb.group({
+      name: ['', [Validators.required, Validators.minLength(2)]],
+      email: ['', [Validators.required, Validators.email]],
+      husbandEmail: ['', [Validators.email]],
+      partnerNotificationsEnabled: [false],
+    });
+
     this.changeForm = this.fb.group(
       {
         currentPassword: ['', [Validators.required]],
-        newPassword: ['', [Validators.required, Validators.minLength(6)]],
+        newPassword: [
+          '',
+          [Validators.required, Validators.pattern(STRONG_PASSWORD_REGEX)],
+        ],
         confirmNewPassword: ['', [Validators.required]],
       },
       { validators: this.passwordMatch },
     );
+  }
 
-    this.profileForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
-      husbandEmail: ['', [Validators.email]],
-    });
-
-    // populate profile form from current user
+  ngOnInit(): void {
     this.authService.currentUser$.subscribe((u) => {
       if (u) {
         this.profileForm.patchValue({
+          name: u.name || '',
           email: u.email,
           husbandEmail: u.husbandEmail || '',
+          partnerNotificationsEnabled: Boolean(u.partnerNotificationsEnabled),
         });
       }
+    });
+
+    this.apiService.getNotificationHistory().subscribe({
+      next: (res) => this.notificationHistory.set(res.data || []),
+      error: () => this.notificationHistory.set([]),
     });
   }
 
@@ -63,8 +87,16 @@ export class SettingsComponent {
     return newP === confirm ? null : { mismatch: true };
   }
 
+  get pf() {
+    return this.profileForm.controls;
+  }
+
+  get f() {
+    return this.changeForm.controls;
+  }
+
   updateStrength(): void {
-    const val = this.changeForm.get('newPassword')?.value || '';
+    const val: string = this.changeForm.get('newPassword')?.value || '';
     let score = 0;
     if (val.length >= 6) score += 25;
     if (val.length >= 10) score += 25;
@@ -75,59 +107,82 @@ export class SettingsComponent {
     this.passwordStrength.set(Math.min(100, score));
   }
 
-  toggleShowCurrent(): void {
-    this.showCurrent.set(!this.showCurrent());
-  }
+  onSaveProfile(): void {
+    this.profileSuccess.set(null);
+    this.profileError.set(null);
 
-  toggleShowNew(): void {
-    this.showNew.set(!this.showNew());
-  }
+    if (this.profileForm.invalid) return;
 
-  toggleShowConfirm(): void {
-    this.showConfirm.set(!this.showConfirm());
-  }
-
-  get f() {
-    return this.changeForm.controls;
-  }
-
-  get pf() {
-    return this.profileForm.controls;
-  }
-
-  onSubmit(): void {
-    this.submitted.set(true);
-    this.errorMessage.set(null);
-    this.successMessage.set(null);
-
-    if (this.changeForm.invalid) {
+    const { name, email, husbandEmail, partnerNotificationsEnabled } =
+      this.profileForm.value;
+    if (partnerNotificationsEnabled && !husbandEmail?.trim()) {
+      this.profileError.set(
+        'Please enter a partner email before enabling partner notifications.',
+      );
       return;
     }
 
-    this.loading.set(true);
+    this.profileLoading.set(true);
+    this.authService
+      .updateProfile({
+        name: name.trim(),
+        email: email.trim(),
+        husbandEmail: husbandEmail?.trim() || null,
+        partnerNotificationsEnabled: Boolean(
+          partnerNotificationsEnabled && husbandEmail?.trim(),
+        ),
+      })
+      .subscribe({
+        next: () => {
+          this.profileLoading.set(false);
+          this.profileSuccess.set('Profile and notification preferences saved.');
+          setTimeout(() => this.profileSuccess.set(null), 3500);
+        },
+        error: (err) => {
+          this.profileLoading.set(false);
+          this.profileError.set(
+            err.error?.message || 'Failed to update profile.',
+          );
+        },
+      });
+  }
+
+  onChangePassword(): void {
+    this.passwordSubmitted.set(true);
+    this.passwordError.set(null);
+    this.passwordSuccess.set(null);
+
+    if (this.changeForm.invalid) return;
+
+    this.passwordLoading.set(true);
     const { confirmNewPassword, ...payload } = this.changeForm.value;
+
     this.authService.changePassword(payload).subscribe({
       next: () => {
-        this.loading.set(false);
-        this.successMessage.set('✓ Password changed successfully');
+        this.passwordLoading.set(false);
+        this.passwordSuccess.set('Password updated successfully.');
         this.changeForm.reset();
-        this.submitted.set(false);
-        setTimeout(() => this.successMessage.set(null), 3000);
+        this.passwordSubmitted.set(false);
+        this.passwordStrength.set(0);
+        setTimeout(() => this.passwordSuccess.set(null), 3500);
       },
       error: (err) => {
-        this.loading.set(false);
-        this.errorMessage.set(
-          err.error?.message || 'Failed to change password',
+        this.passwordLoading.set(false);
+        this.passwordError.set(
+          err.error?.message || 'Failed to update password.',
         );
-        setTimeout(() => this.errorMessage.set(null), 3000);
       },
     });
   }
 
-  resetForm(): void {
-    this.changeForm.reset();
-    this.submitted.set(false);
-    this.passwordStrength.set(0);
+  formatDateTime(dateStr?: string | null): string {
+    if (!dateStr) return '—';
+    return new Date(dateStr).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   }
 }
-

@@ -1,105 +1,208 @@
-<div class="periods-container">
-  <!-- Header -->
-  <div class="page-header">
-    <h1>📅 Period Tracker</h1>
-    <p>Track and manage your menstrual cycle</p>
+<div class="periods-page dm-page-enter">
+  <div class="page-head">
+    <div>
+      <h1>Period Tracker</h1>
+      <p>Log, edit, and manage your cycle records</p>
+    </div>
   </div>
 
-  <!-- Add Period Form -->
-  <div class="add-period-card">
-    <h2>Add New Period</h2>
-    <form [formGroup]="periodForm" (ngSubmit)="onSubmit()">
-      <!-- Success Message -->
-      @if (successMessage()) {
-        <div class="alert alert-success">
-          {{ successMessage() }}
-        </div>
+  <!-- Add / Edit Period Card -->
+  <section class="dm-card form-card dm-stagger-1">
+    <div class="card-head">
+      <h2>{{ editingPeriodId() ? 'Edit Period Record' : 'Log a Period' }}</h2>
+      @if (editingPeriodId()) {
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" (click)="cancelEdit()">
+          Cancel Edit
+        </button>
       }
+    </div>
 
-      <!-- Error Message -->
-      @if (errorMessage()) {
-        <div class="alert alert-danger">
-          {{ errorMessage() }}
-        </div>
-      }
+    @if (successMessage()) {
+      <div class="dm-alert dm-alert-success">{{ successMessage() }}</div>
+    }
+    @if (errorMessage()) {
+      <div class="dm-alert dm-alert-error">{{ errorMessage() }}</div>
+    }
 
-      <div class="form-row">
-        <div class="form-group">
-          <label for="startDate">Start Date *</label>
+    <form [formGroup]="periodForm" (ngSubmit)="onSubmit()" class="period-form">
+      <div class="form-grid">
+        <div class="dm-field">
+          <label class="dm-label" for="startDate">Period Start Date *</label>
           <input
-            type="date"
             id="startDate"
-            class="form-control"
-            [class.is-invalid]="submitted() && f['startDate'].invalid"
+            type="date"
+            class="dm-input"
             formControlName="startDate"
+            [class.is-invalid]="submitted() && f['startDate'].invalid"
           />
           @if (submitted() && f['startDate'].invalid) {
-            <small class="error-text">Start date is required</small>
+            <span class="dm-error-text">Start date is required.</span>
           }
         </div>
 
-        <div class="form-group">
-          <label for="endDate">End Date</label>
-          <input
-            type="date"
-            id="endDate"
-            class="form-control"
-            formControlName="endDate"
-          />
+        <div class="dm-field">
+          <label class="dm-label" for="endDate">Period End Date (Optional)</label>
+          <input id="endDate" type="date" class="dm-input" formControlName="endDate" />
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary" [disabled]="loading()">
-        @if (loading()) {
-          Adding...
-        } @else {
-          Add Period
-        }
-      </button>
-    </form>
-  </div>
-  <!-- Periods List -->
-  @if (sortedPeriods().length > 0) {
-    <div class="periods-list-card">
-      <h2>Your Periods</h2>
-      <div class="periods-grid">
-        @for (period of sortedPeriods(); track period.id) {
-          <div class="period-card">
-            <div class="period-header">
-              <span class="period-date">
-                {{ formatDate(period.startDate) }}
-              </span>
-              @if (period.endDate) {
-                <span class="period-end">→ {{ formatDate(period.endDate) }}</span>
-              }
-            </div>
-            <div class="period-details">
-              <div class="detail-item">
-                <span class="label">Next Period:</span>
-                <span class="value">{{ formatDate(period.nextPeriodDate) }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="label">Days Until:</span>
-                <span class="value">{{ daysUntil(period.nextPeriodDate) }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="label">Duration:</span>
-                <span class="value">{{ calculateDuration(period.startDate, period.endDate) }}</span>
-              </div>
-              <div class="detail-item">
-                <span class="label">Reminder Date:</span>
-                <span class="value">{{ formatDate(period.reminderDate) }}</span>
-              </div>
-            </div>
-          </div>
-        }
+      <div class="form-actions">
+        <button type="submit" class="dm-btn dm-btn-primary" [disabled]="loading()">
+          {{
+            loading()
+              ? 'Saving...'
+              : editingPeriodId()
+                ? 'Save Changes'
+                : 'Add Period'
+          }}
+        </button>
       </div>
-    </div>
-  } @else {
-    <div class="empty-state">
-      <span class="empty-icon">📆</span>
-      <p>No periods tracked yet</p>
-      <p class="empty-subtitle">Start tracking by adding your first period above</p>
-    </div>
+    </form>
+  </section>
+
+  <!-- Predicted Next Period Banner -->
+  @if (insights()?.nextExpectedPeriod) {
+    <section class="dm-card predicted-card dm-stagger-2">
+      <div class="pred-badge">Predicted Next Period</div>
+      <div class="pred-row">
+        <div>
+          <h3>{{ formatDate(insights()?.nextExpectedPeriod) }}</h3>
+          <p>
+            Estimated using your {{ insights()?.averageCycleLength }}-day cycle
+            {{ insights()?.isEstimatedDefault ? '(baseline)' : 'average' }}.
+            Daily reminders start 4 days before until you confirm in email or log a new start date.
+          </p>
+        </div>
+        <div class="pred-days">
+          @if ((insights()?.daysUntilNextPeriod ?? 0) >= 0) {
+            <span>In {{ insights()?.daysUntilNextPeriod }} days</span>
+          } @else {
+            <span>{{ abs(insights()?.daysUntilNextPeriod ?? 0) }} days overdue</span>
+          }
+        </div>
+      </div>
+    </section>
   }
+
+  <!-- Scalable Year-Filtered, Paginated History Table -->
+  <section class="dm-card history-card dm-stagger-3">
+    <div class="table-toolbar">
+      <div>
+        <h2>Recorded History ({{ filteredRows().length }})</h2>
+        <p class="toolbar-sub">Filter by year or jump across pages cleanly</p>
+      </div>
+
+      @if (availableYears().length > 0) {
+        <select
+          class="dm-input year-select"
+          [ngModel]="selectedYear()"
+          (ngModelChange)="onYearChange($event)"
+          aria-label="Filter periods by year"
+        >
+          <option value="all">All Years</option>
+          @for (yr of availableYears(); track yr) {
+            <option [value]="yr">{{ yr }}</option>
+          }
+        </select>
+      }
+    </div>
+
+    @if (pagedRows().length > 0) {
+      <div class="table-scroll">
+        <table class="periods-table">
+          <thead>
+            <tr>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Duration</th>
+              <th>Cycle Length</th>
+              <th>Next Expected</th>
+              <th>Reminder</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pagedRows(); track row.period.id) {
+              <tr>
+                <td>
+                  <div class="date-main">{{ formatDate(row.period.startDate) }}</div>
+                </td>
+                <td>{{ formatDate(row.period.endDate) }}</td>
+                <td>{{ row.duration }}</td>
+                <td>{{ row.cycleLength }}</td>
+                <td>{{ formatDate(row.period.nextPeriodDate) }}</td>
+                <td>
+                  <span class="status-pill" [class.sent]="row.period.isNotified">
+                    {{ row.period.isNotified ? 'Confirmed' : formatDate(row.period.reminderDate) }}
+                  </span>
+                </td>
+                <td class="actions-col">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="dm-btn dm-btn-ghost dm-btn-sm"
+                      (click)="startEdit(row.period)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="dm-btn dm-btn-danger dm-btn-sm"
+                      (click)="requestDelete(row.period)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="pagination">
+          <button
+            type="button"
+            class="dm-btn dm-btn-ghost dm-btn-sm"
+            [disabled]="currentPage() === 1"
+            (click)="setPage(currentPage() - 1)"
+          >
+            Previous
+          </button>
+          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="dm-btn dm-btn-ghost dm-btn-sm"
+            [disabled]="currentPage() === totalPages()"
+            (click)="setPage(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+    } @else {
+      <div class="empty-state">
+        <div class="empty-icon">🩸</div>
+        <h3>No periods found</h3>
+        <p>Log your most recent period start date above to calculate predictions and reminders.</p>
+      </div>
+    }
+  </section>
+
+  <app-confirm-dialog
+    [open]="!!deleteTarget()"
+    title="Delete Period Record?"
+    [message]="
+      deleteTarget()
+        ? 'Are you sure you want to remove the period starting ' +
+          formatDate(deleteTarget()?.startDate) +
+          '? This cannot be undone.'
+        : ''
+    "
+    confirmLabel="Delete Record"
+    [loading]="deleting()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  ></app-confirm-dialog>
 </div>

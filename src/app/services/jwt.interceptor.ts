@@ -59,15 +59,8 @@ export class JwtInterceptor implements HttpInterceptor {
 
         // Handle 401 Unauthorized
         if (error.status === 401) {
-          console.warn('[JWT Interceptor] Received 401 - clearing token and redirecting to login');
           this.authService.logout();
           this.router.navigate(['/login']);
-        }
-
-        // Handle 403 Forbidden
-        if (error.status === 403) {
-          console.warn('[JWT Interceptor] Received 403 - redirecting to unauthorized');
-          this.router.navigate(['/unauthorized']);
         }
 
         return throwError(() => error);

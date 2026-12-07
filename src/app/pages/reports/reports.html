@@ -1,114 +1,199 @@
-<div class="reports-container">
-  <!-- Header -->
-  <div class="page-header">
-    <h1>📊 Reports & Statistics</h1>
-    <p>Track your cycle patterns and health insights</p>
+<div class="reports-page dm-page-enter">
+  <div class="page-head">
+    <div>
+      <h1>Reports &amp; Cycle History</h1>
+      <p>Comprehensive cycle trends, predictions vs. actuals, and exportable records</p>
+    </div>
+
+    @if (periods().length > 0) {
+      <div class="export-actions no-print">
+        <button type="button" class="dm-btn dm-btn-secondary dm-btn-sm" (click)="exportCsv()">
+          Export CSV
+        </button>
+        <button type="button" class="dm-btn dm-btn-ghost dm-btn-sm" (click)="printPdf()">
+          Print / Save PDF
+        </button>
+      </div>
+    }
   </div>
 
-  <!-- Statistics Cards -->
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-icon">📈</div>
-      <div class="stat-content">
-        <p class="stat-label">Average Cycle Length</p>
-        <p class="stat-value">{{ averagePeriodDuration() }} days</p>
-      </div>
+  <!-- Summary Cards -->
+  <section class="summary-grid dm-stagger-1">
+    <div class="dm-card sum-card">
+      <span>Total Periods Tracked</span>
+      <strong>{{ insights()?.totalTracked ?? periods().length }}</strong>
     </div>
-
-    <div class="stat-card">
-      <div class="stat-icon">📅</div>
-      <div class="stat-content">
-        <p class="stat-label">Total Tracked</p>
-        <p class="stat-value">{{ totalTrackedPeriods() }}</p>
-      </div>
+    <div class="dm-card sum-card">
+      <span>Average Cycle Length</span>
+      <strong>{{ insights()?.averageCycleLength ?? 28 }} days</strong>
     </div>
-
-    <div class="stat-card">
-      <div class="stat-icon">📍</div>
-      <div class="stat-content">
-        <p class="stat-label">Earliest Record</p>
-        <p class="stat-value">{{ earliestPeriod() }}</p>
-      </div>
+    <div class="dm-card sum-card">
+      <span>Average Duration</span>
+      <strong>{{ insights()?.averagePeriodDuration ?? 5 }} days</strong>
     </div>
-  </div>
-
-  <!-- Chart Section -->
-  @if (periods().length > 1) {
-    <div class="chart-card">
-      <h2>Cycle Length History</h2>
-      <p class="chart-subtitle">Track your period cycle length over time</p>
-      <svg class="bar-chart" [attr.viewBox]="chartViewBox()">
-        @for (bar of bars(); track $index) {
-          <g>
-            <!-- Bar -->
-            <rect
-              [attr.x]="bar.x"
-              [attr.y]="bar.y"
-              [attr.width]="bar.width"
-              [attr.height]="bar.height"
-              [attr.fill]="bar.color"
-              class="bar"
-              rx="4"
-            />
-            <!-- Value Label (top of bar) -->
-            <text
-              class="bar-label"
-              [attr.x]="bar.x + bar.width / 2"
-              [attr.y]="bar.y - 6"
-            >
-              {{ bar.value }}d
-            </text>
-            <!-- Month Label (bottom of bar) -->
-            <text
-              class="month-label"
-              [attr.x]="bar.labelX"
-              [attr.y]="bar.labelY"
-            >
-              {{ bar.label }}
-            </text>
-          </g>
-        }
-      </svg>
-      <div class="chart-legend">Cycle length by month - Each bar shows the number of days between period starts</div>
+    <div class="dm-card sum-card">
+      <span>Shortest Cycle</span>
+      <strong>{{ insights()?.shortestCycle ? insights()?.shortestCycle + ' days' : '—' }}</strong>
     </div>
-  }
+    <div class="dm-card sum-card">
+      <span>Longest Cycle</span>
+      <strong>{{ insights()?.longestCycle ? insights()?.longestCycle + ' days' : '—' }}</strong>
+    </div>
+    <div class="dm-card sum-card">
+      <span>Last Recorded Period</span>
+      <strong>{{ formatDate(insights()?.lastPeriodStart) }}</strong>
+    </div>
+  </section>
 
-  <!-- Period Details Section -->
+  <!-- Charts -->
   @if (periods().length > 0) {
-    <div class="history-card">
-      <h2>Period History</h2>
-      <div class="period-table">
-        <div class="table-header">
-          <div class="col col-date">Start Date</div>
-          <div class="col col-date">End Date</div>
-          <div class="col col-next">Next Period</div>
-          <div class="col col-status">Status</div>
-        </div>
-        @for (period of periods(); track period.id) {
-          <div class="table-row">
-            <div class="col col-date">
-              {{ formatDate(period.startDate) }}
-            </div>
-            <div class="col col-date">
-              {{ period.endDate ? formatDate(period.endDate) : '-' }}
-            </div>
-            <div class="col col-next">
-              {{ formatDate(period.nextPeriodDate) }}
-            </div>
-            <div class="col col-status">
-              <span class="status-badge" [class.notified]="period.isNotified">
-                {{ period.isNotified ? 'Notified ✓' : 'Pending' }}
-              </span>
-            </div>
-          </div>
+    <div class="charts-grid dm-stagger-2">
+      <section class="dm-card chart-card">
+        <h2>Cycle Length Trend</h2>
+        <p class="chart-sub">Days between consecutive period start dates</p>
+
+        @if (cycleTrendBars().length > 0) {
+          <svg class="trend-svg" viewBox="0 0 540 190">
+            @for (bar of cycleTrendBars(); track bar.label) {
+              <g>
+                <rect
+                  [attr.x]="bar.x"
+                  [attr.y]="bar.y"
+                  width="42"
+                  [attr.height]="bar.height"
+                  rx="8"
+                  class="bar-cycle"
+                />
+                <text [attr.x]="bar.x + 21" [attr.y]="bar.y - 6" class="val-txt">
+                  {{ bar.value }}d
+                </text>
+                <text [attr.x]="bar.x + 21" y="176" class="lbl-txt">{{ bar.label }}</text>
+              </g>
+            }
+          </svg>
+        } @else {
+          <div class="chart-empty">Log at least 2 periods to view cycle length trends.</div>
         }
-      </div>
+      </section>
+
+      <section class="dm-card chart-card">
+        <h2>Period Duration Trend</h2>
+        <p class="chart-sub">Recorded flow length in days</p>
+
+        @if (durationTrendBars().length > 0) {
+          <svg class="trend-svg" viewBox="0 0 540 190">
+            @for (bar of durationTrendBars(); track bar.label) {
+              <g>
+                <rect
+                  [attr.x]="bar.x"
+                  [attr.y]="bar.y"
+                  width="42"
+                  [attr.height]="bar.height"
+                  rx="8"
+                  class="bar-duration"
+                />
+                <text [attr.x]="bar.x + 21" [attr.y]="bar.y - 6" class="val-txt">
+                  {{ bar.value }}d
+                </text>
+                <text [attr.x]="bar.x + 21" y="176" class="lbl-txt">{{ bar.label }}</text>
+              </g>
+            }
+          </svg>
+        } @else {
+          <div class="chart-empty">Add period end dates to visualize period duration trends.</div>
+        }
+      </section>
     </div>
+
+    <!-- Historical Table -->
+    <section class="dm-card table-card dm-stagger-3">
+      <div class="table-toolbar">
+        <h2>Historical Records</h2>
+
+        <div class="filters no-print">
+          <select
+            class="dm-input filter-select"
+            [ngModel]="selectedYear()"
+            (ngModelChange)="selectedYear.set($event); onFilterChange()"
+            aria-label="Filter by year"
+          >
+            <option value="all">All Years</option>
+            @for (yr of availableYears(); track yr) {
+              <option [value]="yr">{{ yr }}</option>
+            }
+          </select>
+
+          <select
+            class="dm-input filter-select"
+            [ngModel]="sortOrder()"
+            (ngModelChange)="sortOrder.set($event); onFilterChange()"
+            aria-label="Sort order"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Cycle #</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+              <th>Duration</th>
+              <th>Cycle Length</th>
+              <th>Next Expected</th>
+              <th>Notification</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pagedRows(); track row.period.id) {
+              <tr>
+                <td>#{{ row.cycleNumber }}</td>
+                <td>{{ formatDate(row.period.startDate) }}</td>
+                <td>{{ formatDate(row.period.endDate) }}</td>
+                <td>{{ row.durationDays ? row.durationDays + ' days' : '—' }}</td>
+                <td>{{ row.cycleLengthDays ? row.cycleLengthDays + ' days' : '—' }}</td>
+                <td>{{ formatDate(row.predictedNextDate) }}</td>
+                <td>
+                  <span class="status-pill" [class.sent]="row.period.isNotified">
+                    {{ row.period.isNotified ? 'Notified' : 'Pending' }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="pagination no-print">
+          <button
+            type="button"
+            class="dm-btn dm-btn-ghost dm-btn-sm"
+            [disabled]="currentPage() === 1"
+            (click)="setPage(currentPage() - 1)"
+          >
+            Previous
+          </button>
+          <span>Page {{ currentPage() }} of {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="dm-btn dm-btn-ghost dm-btn-sm"
+            [disabled]="currentPage() === totalPages()"
+            (click)="setPage(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      }
+    </section>
   } @else {
-    <div class="empty-state">
-      <span class="empty-icon">📋</span>
-      <p>No periods tracked yet</p>
-      <p class="empty-subtitle">Add periods in the Periods section to see statistics</p>
+    <div class="dm-card empty-state">
+      <h3>No cycle history yet</h3>
+      <p>Start logging periods in the Period Tracker to unlock charts and downloadable reports.</p>
     </div>
   }
 </div>

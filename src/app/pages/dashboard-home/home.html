@@ -1,109 +1,184 @@
-<div class="dashboard-home">
-  <!-- Welcome Banner -->
-  <div class="welcome-banner">
-    <h1>Welcome to Period Monitor</h1>
-    <p>Track your cycle and stay informed</p>
-  </div>
-
-  <!-- Stats Grid -->
-  <div class="stats-grid">
-    <!-- Next Period Card -->
-    @if (nextPeriod(); as next) {
-      <div class="stat-card next-period">
-        <div class="card-header">
-          <span class="card-icon">📅</span>
-          <h2>Next Period</h2>
+<div class="dashboard-page dm-page-enter">
+  @if (loading() && periods().length === 0) {
+    <div class="skeleton-grid">
+      <div class="dm-skeleton sk-hero"></div>
+      <div class="dm-skeleton sk-card"></div>
+      <div class="dm-skeleton sk-card"></div>
+    </div>
+  } @else {
+    <!-- Top Hero Row -->
+    <div class="hero-grid">
+      <!-- Next Expected Period -->
+      <section class="dm-card hero-card dm-stagger-1">
+        <div class="hero-top">
+          <span class="pill-tag">Next Expected Period</span>
+          @if (insights()?.nextExpectedPeriod) {
+            <span class="date-chip">{{ formatDate(insights()?.nextExpectedPeriod) }}</span>
+          }
         </div>
-        <div class="card-content">
-          <div class="next-date">{{ formatDate(next.nextPeriodDate) }}</div>
-          <div [class]="'days-until ' + getStatusColor(daysUntilNext())">
-            {{ daysUntilNext() }} days
+
+        <div class="countdown-row">
+          <div class="countdown-ring">
+            <span class="ring-num">
+              {{ insights()?.daysUntilNextPeriod ?? '—' }}
+            </span>
+            <span class="ring-unit">
+              {{ insights()?.daysUntilNextPeriod === 1 ? 'day' : 'days' }}
+            </span>
           </div>
-          <div class="status-text">{{ getStatusText(daysUntilNext()) }}</div>
-        </div>
-      </div>
-    } @else {
-      <div class="stat-card empty">
-        <span class="card-icon">📅</span>
-        <p>No period tracked yet</p>
-      </div>
-    }
-
-    <!-- Cycle Length Card -->
-    <div class="stat-card">
-      <div class="card-header">
-        <span class="card-icon">🔄</span>
-        <h2>Avg Cycle Length</h2>
-      </div>
-      <div class="card-content">
-        <div class="stat-value">{{ averagePeriodDuration() }}</div>
-        <div class="stat-label">days</div>
-      </div>
-    </div>
-
-    <!-- Period Duration Card -->
-    <!-- <div class="stat-card">
-      <div class="card-header">
-        <span class="card-icon">⏱️</span>
-        <h2>Avg Duration</h2>
-      </div>
-      <div class="card-content">
-        <div class="stat-value">{{ averagePeriodDuration() }}</div>
-        <div class="stat-label">days</div>
-      </div>
-    </div> -->
-
-    <!-- Total Tracked Card -->
-    <div class="stat-card">
-      <div class="card-header">
-        <span class="card-icon">📊</span>
-        <h2>Total Tracked</h2>
-      </div>
-      <div class="card-content">
-        <div class="stat-value">{{ periods().length }}</div>
-        <div class="stat-label">cycles</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Recent Periods -->
-  @if (sortedPeriods().length > 0) {
-    <div class="recent-periods">
-      <h2>Recent Periods</h2>
-      <div class="periods-list">
-        @for (period of sortedPeriods().slice(0, 5); track period.id) {
-          <div class="period-item">
-            <div class="period-date">
-              <span class="date-start">{{ formatDate(period.startDate) }}</span>
-              @if (period.endDate) {
-                <span class="date-range">→</span>
-                <span class="date-end">{{ formatDate(period.endDate) }}</span>
-              }
+          <div class="countdown-copy">
+            <h1>{{ countdownHeadline() }}</h1>
+            <p>{{ personalizedInsight() }}</p>
+            <div class="hero-actions">
+              <a routerLink="/dashboard/periods" class="dm-btn dm-btn-primary dm-btn-sm">
+                Log or Update Period
+              </a>
+              <a routerLink="/dashboard/ovulation" class="dm-btn dm-btn-secondary dm-btn-sm">
+                View Cycle Map
+              </a>
             </div>
-            <div class="period-info">
-              <!-- <span class="period-duration">
-                @if (period.endDate) {
-                  Duration: <strong>{{ (new Date(period.endDate).getTime() - new Date(period.startDate).getTime()) / (1000 * 60 * 60 * 24) + 1 | number: '1.0-0' }}</strong> days
-                } @else {
-                  Duration: <strong>-</strong>
-                }
-              </span> -->
-              <span class="period-cycle">Next: {{ formatDate(period.nextPeriodDate) }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Current Cycle Status -->
+      <section class="dm-card status-card dm-stagger-2">
+        <span class="pill-tag">Current Cycle Status</span>
+        <div class="cycle-day-display">
+          <span class="cycle-day-num">
+            {{ insights()?.currentCycleDay ? 'Day ' + insights()?.currentCycleDay : '—' }}
+          </span>
+          <span class="cycle-of" *ngIf="insights()?.currentCycleDay">
+            of ~{{ insights()?.averageCycleLength }} days
+          </span>
+        </div>
+
+        <div class="phase-badge" [ngClass]="phaseMeta().badgeClass">
+          {{ phaseMeta().label }}
+        </div>
+        <p class="phase-desc">{{ phaseMeta().description }}</p>
+
+        @if (insights()?.estimatedOvulationDate) {
+          <div class="ovulation-mini">
+            <div>
+              <span class="mini-label">Est. Ovulation</span>
+              <strong>{{ formatDate(insights()?.estimatedOvulationDate) }}</strong>
+            </div>
+            <div>
+              <span class="mini-label">Fertile Window (Est.)</span>
+              <strong>
+                {{ formatDate(insights()?.fertileWindowStart) }} –
+                {{ formatDate(insights()?.fertileWindowEnd) }}
+              </strong>
             </div>
           </div>
         }
+      </section>
+    </div>
+
+    <!-- Cycle Statistics -->
+    <section class="stats-row dm-stagger-3">
+      <div class="dm-card stat-tile dm-card-interactive">
+        <span class="stat-label">Average Cycle</span>
+        <strong class="stat-val">{{ insights()?.averageCycleLength ?? 28 }} days</strong>
+        <span class="stat-sub">
+          {{ insights()?.isEstimatedDefault ? 'Baseline estimate' : 'From your history' }}
+        </span>
+      </div>
+      <div class="dm-card stat-tile dm-card-interactive">
+        <span class="stat-label">Avg Period Duration</span>
+        <strong class="stat-val">{{ insights()?.averagePeriodDuration ?? 5 }} days</strong>
+        <span class="stat-sub">Recorded flow length</span>
+      </div>
+      <div class="dm-card stat-tile dm-card-interactive">
+        <span class="stat-label">Total Cycles Tracked</span>
+        <strong class="stat-val">{{ insights()?.totalTracked ?? 0 }}</strong>
+        <span class="stat-sub">Logged records</span>
+      </div>
+      <div class="dm-card stat-tile dm-card-interactive">
+        <span class="stat-label">Cycle Regularity</span>
+        <strong class="stat-val regularity">{{ insights()?.regularityLabel ?? 'Insufficient Data' }}</strong>
+        <span class="stat-sub">Based on cycle variation</span>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Calendar + Recent Activity -->
+    <div class="bottom-grid dm-stagger-4">
+      <section class="dm-card">
+        <div class="section-head">
+          <h2>Cycle Calendar</h2>
+          <a routerLink="/dashboard/ovulation" class="section-link">Full view →</a>
+        </div>
+        <app-cycle-calendar
+          [periods]="periods()"
+          [insights]="insights()"
+          [showLegend]="true"
+        ></app-cycle-calendar>
+      </section>
+
+      <div class="side-stack">
+        <section class="dm-card">
+          <div class="section-head">
+            <h2>Recent Activity</h2>
+            <a routerLink="/dashboard/periods" class="section-link">Manage →</a>
+          </div>
+
+          @if (sortedPeriods().length > 0) {
+            <div class="recent-list">
+              @for (period of sortedPeriods().slice(0, 4); track period.id) {
+                <div class="recent-item">
+                  <div>
+                    <div class="recent-dates">
+                      {{ formatDate(period.startDate) }}
+                      @if (period.endDate) {
+                        <span>→ {{ formatDate(period.endDate) }}</span>
+                      }
+                    </div>
+                    <div class="recent-sub">
+                      Next expected: {{ formatDate(period.nextPeriodDate) }}
+                    </div>
+                  </div>
+                  <span class="status-pill" [class.sent]="period.isNotified">
+                    {{ period.isNotified ? 'Notified' : 'Scheduled' }}
+                  </span>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-mini">
+              No periods recorded yet. Add your first period to start tracking.
+            </div>
+          }
+        </section>
+
+        <section class="dm-card">
+          <div class="section-head">
+            <h2>Upcoming &amp; Recent Reminders</h2>
+            <a routerLink="/dashboard/settings" class="section-link">Settings →</a>
+          </div>
+          @if (notifications().length > 0) {
+            <div class="recent-list">
+              @for (log of notifications(); track log.id) {
+                <div class="recent-item">
+                  <div>
+                    <div class="recent-dates">
+                      {{ log.recipientType === 'partner' ? 'Partner reminder' : 'Personal reminder' }}
+                    </div>
+                    <div class="recent-sub">{{ log.recipientEmail }}</div>
+                  </div>
+                  <span class="status-pill" [class.sent]="log.status === 'sent'">
+                    {{ log.status }}
+                  </span>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="empty-mini">
+              Automatic email reminders are sent 4 days before your expected period.
+            </div>
+          }
+        </section>
       </div>
     </div>
   }
-
-  <!-- Help Section -->
-  <div class="help-section">
-    <h2>💡 Tips</h2>
-    <ul class="tips-list">
-      <li>Track your period regularly for more accurate predictions</li>
-      <li>Update your end date to track cycle patterns</li>
-      <li>Check the reports section for detailed analytics</li>
-      <li>Share your husband's email to receive notifications</li>
-    </ul>
-  </div>
 </div>

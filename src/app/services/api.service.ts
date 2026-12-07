@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   User,
@@ -7,19 +7,24 @@ import {
   LoginRequest,
   SignupRequest,
   ChangePasswordRequest,
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
   Period,
   CreatePeriodRequest,
+  UpdatePeriodRequest,
+  CycleInsights,
+  NotificationLog,
   ApiResponse,
 } from '../models';
-import { environment } from '../../environments/environment.prod';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ApiService {
-  private apiUrl = environment.apiUrl;
+  private readonly apiUrl = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(private readonly http: HttpClient) {}
 
   // ==================== Auth Endpoints ====================
   signup(data: SignupRequest): Observable<AuthResponse> {
@@ -30,11 +35,16 @@ export class ApiService {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/login`, data);
   }
 
+  forgotPassword(data: ForgotPasswordRequest): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(`${this.apiUrl}/auth/forgot-password`, data);
+  }
+
+  resetPassword(data: ResetPasswordRequest): Observable<ApiResponse<null>> {
+    return this.http.post<ApiResponse<null>>(`${this.apiUrl}/auth/reset-password`, data);
+  }
+
   changePassword(data: ChangePasswordRequest): Observable<ApiResponse<null>> {
-    return this.http.put<ApiResponse<null>>(
-      `${this.apiUrl}/auth/change-password`,
-      data,
-    );
+    return this.http.put<ApiResponse<null>>(`${this.apiUrl}/auth/change-password`, data);
   }
 
   // ==================== User Endpoints ====================
@@ -48,13 +58,27 @@ export class ApiService {
 
   // ==================== Period Endpoints ====================
   createPeriod(data: CreatePeriodRequest): Observable<ApiResponse<Period>> {
-    return this.http.post<ApiResponse<Period>>(
-      `${this.apiUrl}/periods`,
-      data,
-    );
+    return this.http.post<ApiResponse<Period>>(`${this.apiUrl}/periods`, data);
   }
 
   getPeriods(): Observable<ApiResponse<Period[]>> {
     return this.http.get<ApiResponse<Period[]>>(`${this.apiUrl}/periods`);
+  }
+
+  getCycleInsights(): Observable<ApiResponse<CycleInsights>> {
+    return this.http.get<ApiResponse<CycleInsights>>(`${this.apiUrl}/periods/insights`);
+  }
+
+  updatePeriod(id: number, data: UpdatePeriodRequest): Observable<ApiResponse<Period>> {
+    return this.http.put<ApiResponse<Period>>(`${this.apiUrl}/periods/${id}`, data);
+  }
+
+  deletePeriod(id: number): Observable<ApiResponse<null>> {
+    return this.http.delete<ApiResponse<null>>(`${this.apiUrl}/periods/${id}`);
+  }
+
+  // ==================== Notification Endpoints ====================
+  getNotificationHistory(): Observable<ApiResponse<NotificationLog[]>> {
+    return this.http.get<ApiResponse<NotificationLog[]>>(`${this.apiUrl}/notifications/history`);
   }
 }
